@@ -1,129 +1,115 @@
 import os
 import logging
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import (
-    Application,
-    CommandHandler,
-    CallbackQueryHandler,
-    ContextTypes,
-)
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
 # Enable logging
 logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO
 )
 logger = logging.getLogger(__name__)
 
-# Environment Variables (Set these in Railway Variables)
+# Environment Variables (Set these in Railway)
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-WEBSITE_URL = os.getenv("WEBSITE_URL", "https://example.com")
-SUPPORT_URL = os.getenv("SUPPORT_URL", "https://t.me/YourSupportUsername")
-CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/YourChannelUsername")
+GAME_PORTAL_URL = os.getenv("GAME_PORTAL_URL", "https://example.com")
+SUPPORT_USERNAME = os.getenv("SUPPORT_USERNAME", "https://t.me/telegram")
 
 
 def main_menu_keyboard() -> InlineKeyboardMarkup:
     keyboard = [
         [
-            InlineKeyboardButton("🌐 ចូលទៅកាន់វេបសាយ (Play Now)", url=WEBSITE_URL),
+            InlineKeyboardButton(
+                "🎮 ចូលលេងហ្គេម (Play Games)",
+                web_app=WebAppInfo(url=GAME_PORTAL_URL),
+            )
         ],
         [
-            InlineKeyboardButton("🎰 ប្រភេទហ្គេម (Games)", callback_data="games"),
-            InlineKeyboardButton("🎁 ប្រូម៉ូសិន (Promos)", callback_data="promo"),
+            InlineKeyboardButton("🕹 ប្រភេទហ្គេម (Categories)", callback_data="games"),
+            InlineKeyboardButton("ℹ️ អំពីយើង (Info)", callback_data="info"),
         ],
         [
-            InlineKeyboardButton("📢 ឆានែលផ្លូវការ (Channel)", url=CHANNEL_URL),
-            InlineKeyboardButton("👨‍💻 ផ្នែកបម្រើសេវា 24/7", url=SUPPORT_URL),
-        ],
-        [
-            InlineKeyboardButton("⚖️ គោលការណ៍ 18+ (Terms)", callback_data="rules"),
+            InlineKeyboardButton("👨‍💻 ជំនួយការ 24h (Support)", url=SUPPORT_USERNAME)
         ],
     ]
     return InlineKeyboardMarkup(keyboard)
 
 
-def back_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        [[InlineKeyboardButton("🔙 ត្រឡប់ទៅម៉ឺនុយដើម (Main Menu)", callback_data="back_main")]]
-    )
-
-
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     welcome_text = (
-        "🎮 <b>សូមស្វាគមន៍មកកាន់ ពិភពហ្គេមកំសាន្ត Casino Online!</b>\n\n"
-        "🔔 វេបសាយកម្សាន្តដែលមានទំនុកចិត្តខ្ពស់បំផុតនៅកម្ពុជា ✅\n\n"
-        "✨ <b>សេវាកម្មរបស់យើង៖</b>\n"
-        "• ហ្គេមស្លត និងហ្គេមបាញ់ត្រីសម្បូរបែប\n"
-        "• កាស៊ីណូផ្សាយផ្ទាល់ និងកីឡា\n"
-        "• ប្រព័ន្ធប្រតិបត្តិការរហ័សទាន់ចិត្ត ២៤/៧\n\n"
-        "⚠️ <i>បញ្ជាក់៖ សម្រាប់តែអ្នកមានអាយុ ១៨ឆ្នាំឡើងទៅប៉ុណ្ណោះ (18+ Only)។</i>\n\n"
-        "👇 សូមជ្រើសរើសម៉ឺនុយខាងក្រោម៖"
+        "🏆 **សូមស្វាគមន៍មកកាន់ SB24** 🏆\n\n"
+        "សេវាកម្មកម្សាន្ត 24h ទំនុកចិត្ត និងសុវត្ថិភាព 100% ✅\n\n"
+        "សូមជ្រើសរើសម៉ឺនុយខាងក្រោមដើម្បីចាប់ផ្តើមបទពិសោធន៍របស់អ្នក៖"
     )
-    await update.message.reply_text(
-        welcome_text,
-        parse_mode="HTML",
-        reply_markup=main_menu_keyboard(),
-    )
+    if update.message:
+        await update.message.reply_text(
+            welcome_text, reply_markup=main_menu_keyboard(), parse_mode="Markdown"
+        )
+    elif update.callback_query:
+        await update.callback_query.edit_message_text(
+            welcome_text, reply_markup=main_menu_keyboard(), parse_mode="Markdown"
+        )
 
 
-async def games_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+async def games_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     text = (
-        "🎰 <b>បញ្ជីហ្គេមកំសាន្តពេញនិយម៖</b>\n\n"
-        "1️⃣ <b>Live Casino:</b> បាការ៉ាត់ រ៉ូឡែត ខ្លាឃ្លោក\n"
-        "2️⃣ <b>Slot Games:</b> ហ្គេមស្លតទំនើបៗជាច្រើនប្រភេទ\n"
-        "3️⃣ <b>Fishing Games:</b> ហ្គេមបាញ់ត្រីក្រាហ្វិកច្បាស់ត្រជាក់ភ្នែក\n"
-        "4️⃣ <b>Sports:</b> ការប្រកួតកីឡាជាតិ និងអន្តរជាតិ\n\n"
-        "👉 ចុចប៊ូតុងខាងក្រោមដើម្បីចូលលេងកម្សាន្ត!"
+        "🕹 **បញ្ជីហ្គេមកម្សាន្ត SB24**\n\n"
+        "• 🎰 Arcade & Spin Games\n"
+        "• 🃏 Card & Strategy Games\n"
+        "• ⚽ Sports Simulation\n"
+        "• 🐟 Fishing & Mini Games\n\n"
+        "ចុចប៊ូតុងខាងក្រោមដើម្បីបើកកម្មវិធីហ្គេម៖"
     )
-    keyboard = InlineKeyboardMarkup(
+    keyboard = [
         [
-            [InlineKeyboardButton("🌐 ចូលលេងឥឡូវនេះ", url=WEBSITE_URL)],
-            [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ", callback_data="back_main")],
-        ]
-    )
-    await update.message.reply_text(text, parse_mode="HTML", reply_markup=keyboard)
+            InlineKeyboardButton(
+                "🚀 បើកហ្គេមឥឡូវនេះ (Launch)",
+                web_app=WebAppInfo(url=GAME_PORTAL_URL),
+            )
+        ],
+        [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ (Back)", callback_data="back_main")],
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+
+    if update.message:
+        await update.message.reply_text(
+            text, reply_markup=reply_markup, parse_mode="Markdown"
+        )
+    elif update.callback_query:
+        await update.callback_query.edit_message_text(
+            text, reply_markup=reply_markup, parse_mode="Markdown"
+        )
 
 
-async def promo_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+async def info_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     text = (
-        "🎁 <b>ព័ត៌មានប្រូម៉ូសិនពិសេសប្រចាំថ្ងៃ៖</b>\n\n"
-        "🌟 ស្វាគមន៍សមាជិកថ្មីជាមួយការផ្តល់ជូនពិសេស\n"
-        "🌟 ប្រាក់បន្ថែមប្រចាំថ្ងៃសម្រាប់សមាជិកសកម្ម\n"
-        "🌟 តាមដានឆានែលផ្លូវការដើម្បីទទួលបានព័ត៌មានថ្មីៗ\n\n"
-        "📲 សូមទាក់ទងក្រុមការងារ 24/7 សម្រាប់ព័ត៌មានលម្អិត។"
+        "ℹ️ **អំពីសេវាកម្ម SB24**\n\n"
+        "✅ ដំណើរការស្វ័យប្រវត្តិ រហ័សទាន់ចិត្ត\n"
+        "✅ ប្រព័ន្ធការពារសុវត្ថិភាពទិន្នន័យ 100%\n"
+        "✅ ក្រុមការងារបម្រើសេវាកម្ម 24 ម៉ោង\n\n"
+        "ប្រសិនបើមានចម្ងល់ សូមទាក់ទងមកកាន់ផ្នែកជំនួយការរបស់យើង។"
     )
-    keyboard = InlineKeyboardMarkup(
-        [
-            [InlineKeyboardButton("👨‍💻 សាកសួរព័ត៌មាន 24/7", url=SUPPORT_URL)],
-            [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ", callback_data="back_main")],
-        ]
-    )
-    await update.message.reply_text(text, parse_mode="HTML", reply_markup=keyboard)
+    keyboard = [
+        [InlineKeyboardButton("👨‍💻 ទំនាក់ទំនងជំនួយការ", url=SUPPORT_USERNAME)],
+        [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ (Back)", callback_data="back_main")],
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+
+    if update.message:
+        await update.message.reply_text(
+            text, reply_markup=reply_markup, parse_mode="Markdown"
+        )
+    elif update.callback_query:
+        await update.callback_query.edit_message_text(
+            text, reply_markup=reply_markup, parse_mode="Markdown"
+        )
 
 
 async def support_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    text = (
-        "👨‍💻 <b>ផ្នែកបម្រើសេវាកម្មអតិថិជន ២៤/៧</b>\n\n"
-        "ក្រុមការងារយើងខ្ញុំរង់ចាំបម្រើ និងដោះស្រាយរាល់ចម្ងល់របស់លោកអ្នកគ្រប់ពេលវេលា។\n\n"
-        "👇 ចុចប៊ូតុងខាងក្រោមដើម្បីជជែកផ្ទាល់៖"
+    keyboard = [[InlineKeyboardButton("💬 ជជែកជាមួយជំនួយការ 24h", url=SUPPORT_USERNAME)]]
+    await update.message.reply_text(
+        "👨‍💻 ក្រុមការងារ SB24 រង់ចាំបម្រើសេវាកម្ម 24 ម៉ោង។ សូមចុចខាងក្រោម៖",
+        reply_markup=InlineKeyboardMarkup(keyboard),
     )
-    keyboard = InlineKeyboardMarkup(
-        [
-            [InlineKeyboardButton("💬 ទំនាក់ទំនង Admin 24/7", url=SUPPORT_URL)],
-            [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ", callback_data="back_main")],
-        ]
-    )
-    await update.message.reply_text(text, parse_mode="HTML", reply_markup=keyboard)
-
-
-async def rules_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    text = (
-        "⚖️ <b>គោលការណ៍ និងលក្ខខណ្ឌប្រើប្រាស់ (18+ Only)</b>\n\n"
-        "1. សេវាកម្មនេះសម្រាប់តែអ្នកប្រើប្រាស់ដែលមានអាយុចាប់ពី <b>១៨ឆ្នាំឡើងទៅ</b> ប៉ុណ្ណោះ។\n"
-        "2. ការកម្សាន្តគឺជាការសម្រេចចិត្តផ្ទាល់ខ្លួន សូមលេងដោយការទទួលខុសត្រូវ។\n"
-        "3. រក្សាសិទ្ធិគ្រប់យ៉ាងដោយ ពិភពហ្គេមកំសាន្ត Casino Online។"
-    )
-    await update.message.reply_text(text, parse_mode="HTML", reply_markup=back_keyboard())
 
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -131,54 +117,11 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     await query.answer()
 
     if query.data == "games":
-        text = (
-            "🎰 <b>បញ្ជីហ្គេមកំសាន្តពេញនិយម៖</b>\n\n"
-            "1️⃣ <b>Live Casino:</b> បាការ៉ាត់ រ៉ូឡែត ខ្លាឃ្លោក\n"
-            "2️⃣ <b>Slot Games:</b> ហ្គេមស្លតទំនើបៗជាច្រើនប្រភេទ\n"
-            "3️⃣ <b>Fishing Games:</b> ហ្គេមបាញ់ត្រីក្រាហ្វិកច្បាស់\n"
-            "4️⃣ <b>Sports:</b> ការប្រកួតកីឡាជាតិ និងអន្តរជាតិ"
-        )
-        kb = InlineKeyboardMarkup(
-            [
-                [InlineKeyboardButton("🌐 ចូលលេងឥឡូវនេះ", url=WEBSITE_URL)],
-                [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ", callback_data="back_main")],
-            ]
-        )
-        await query.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
-
-    elif query.data == "promo":
-        text = (
-            "🎁 <b>ព័ត៌មានប្រូម៉ូសិនពិសេសប្រចាំថ្ងៃ៖</b>\n\n"
-            "🌟 ស្វាគមន៍សមាជិកថ្មីជាមួយការផ្តល់ជូនពិសេស\n"
-            "🌟 ប្រាក់បន្ថែមប្រចាំថ្ងៃសម្រាប់សមាជិកសកម្ម\n\n"
-            "📲 សូមទាក់ទងក្រុមការងារ 24/7 សម្រាប់ព័ត៌មានលម្អិត។"
-        )
-        kb = InlineKeyboardMarkup(
-            [
-                [InlineKeyboardButton("👨‍💻 សាកសួរព័ត៌មាន 24/7", url=SUPPORT_URL)],
-                [InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ", callback_data="back_main")],
-            ]
-        )
-        await query.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
-
-    elif query.data == "rules":
-        text = (
-            "⚖️ <b>គោលការណ៍ និងលក្ខខណ្ឌប្រើប្រាស់ (18+ Only)</b>\n\n"
-            "1. សម្រាប់តែអ្នកមានអាយុចាប់ពី <b>១៨ឆ្នាំឡើងទៅ</b> ប៉ុណ្ណោះ។\n"
-            "2. សូមលេងកម្សាន្តដោយការទទួលខុសត្រូវ។"
-        )
-        await query.edit_message_text(text, parse_mode="HTML", reply_markup=back_keyboard())
-
+        await games_menu(update, context)
+    elif query.data == "info":
+        await info_menu(update, context)
     elif query.data == "back_main":
-        welcome_text = (
-            "🎮 <b>សូមស្វាគមន៍មកកាន់ ពិភពហ្គេមកំសាន្ត Casino Online!</b>\n\n"
-            "🔔 វេបសាយកម្សាន្តដែលមានទំនុកចិត្តខ្ពស់បំផុតនៅកម្ពុជា ✅\n\n"
-            "⚠️ <i>សម្រាប់តែអ្នកមានអាយុ ១៨ឆ្នាំឡើងទៅប៉ុណ្ណោះ (18+ Only)។</i>\n\n"
-            "👇 សូមជ្រើសរើសម៉ឺនុយខាងក្រោម៖"
-        )
-        await query.edit_message_text(
-            welcome_text, parse_mode="HTML", reply_markup=main_menu_keyboard()
-        )
+        await start(update, context)
 
 
 def main() -> None:
@@ -188,13 +131,12 @@ def main() -> None:
     application = Application.builder().token(BOT_TOKEN).build()
 
     application.add_handler(CommandHandler("start", start))
-    application.add_handler(CommandHandler("games", games_command))
-    application.add_handler(CommandHandler("promo", promo_command))
+    application.add_handler(CommandHandler("games", games_menu))
+    application.add_handler(CommandHandler("info", info_menu))
     application.add_handler(CommandHandler("support", support_command))
-    application.add_handler(CommandHandler("rules", rules_command))
     application.add_handler(CallbackQueryHandler(button_handler))
 
-    logger.info("Bot is starting...")
+    logger.info("SB24 Bot is running...")
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 
